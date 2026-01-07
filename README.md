@@ -68,7 +68,7 @@ pip3 install boto3
 2. Download the ZSH plugin.
 
 ```bash
-git clone https://github.com/tom-doerr/zsh_codex.git ~/.oh-my-zsh/custom/plugins/zsh_codex 
+git clone https://github.com/tom-doerr/zsh_codex.git ~/.oh-my-zsh/custom/plugins/zsh_codex
 ```
 
 3. Add the following to your `.zshrc` file.
@@ -124,6 +124,15 @@ model = gemma2-9b-it
 api_type = mistral
 api_key = <mistral_apikey>
 model = mistral-small-latest
+
+; AWS Bedrock service SSO configuration
+; Provide the 'region_name' and 'aws_profile'.
+; Use `aws sso login --profile <profile_name>` to login before using.
+[bedrock_service]
+api_type = bedrock
+aws_profile = <profile_name>
+aws_region = us-east-1
+model = us.anthropic.claude-sonnet-4-5-20250929-v1:0
 ```
 
 In this configuration file, you can define multiple services with their own configurations. The required and optional parameters of the `api_type` are specified in `services/sevices.py`. Choose which service to use in the `[service]` section.
@@ -178,10 +187,11 @@ git clone https://github.com/tom-doerr/zsh_codex.git ~/.oh-my-zsh/custom/plugins
 ## Passing in context
 
 Since the current filesystem is not passed into the ai you will need to either
+
 1. Pass in all context in your descriptive command
 2. Use a command to collect the context
 
-In order for option 2 to work you will need to first add `export ZSH_CODEX_PREEXECUTE_COMMENT="true"` to your .zshrc file to enable the feature. 
+In order for option 2 to work you will need to first add `export ZSH_CODEX_PREEXECUTE_COMMENT="true"` to your .zshrc file to enable the feature.
 
 > [!WARNING]
 > This will run your prompt using zsh each time before using it, which could potentially modify your system when you hit ^X.
