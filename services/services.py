@@ -174,12 +174,16 @@ class AmazonBedrock(BaseClient):
     """
     config keys:
         - api_type="bedrock"
-        - aws_region (optional): defaults to environment variable AWS_REGION
-        - aws_access_key_id (optional): defaults to environment variable AWS_ACCESS_KEY_ID
-        - aws_secret_access_key (optional): defaults to environment variable AWS_SECRET_ACCESS_KEY
-        - aws_session_token (optional): defaults to environment variable AWS_SESSION_TOKEN
+        - aws_profile (optional): AWS profile name for SSO or other credentials from ~/.aws/config
+        - aws_region (optional): defaults to profile/environment variable AWS_REGION
+        - aws_access_key_id (optional): explicit credentials (not needed for SSO)
+        - aws_secret_access_key (optional): explicit credentials (not needed for SSO)
+        - aws_session_token (optional): explicit credentials (not needed for SSO)
         - model (optional): defaults to "anthropic.claude-3-5-sonnet-20240620-v1:0" or environment variable BEDROCK_DEFAULT_MODEL
         - temperature (optional): defaults to 1.0.
+
+    For AWS SSO: Set aws_profile to your SSO profile name, then run `aws sso login --profile <profile_name>`
+    If no credentials are specified, boto3 will use the default credential chain (environment, config files, SSO, IAM roles, etc.)
     """
 
     api_type = "bedrock"
@@ -197,17 +201,27 @@ class AmazonBedrock(BaseClient):
         self.config = config
         self.config["model"] = self.config.get("model", self.default_model)
 
+        # Create session with profile if specified (for SSO support)
         session_kwargs = {}
-        if "aws_region" in config:
-            session_kwargs["region_name"] = config["aws_region"]
-        if "aws_access_key_id" in config:
-            session_kwargs["aws_access_key_id"] = config["aws_access_key_id"]
-        if "aws_secret_access_key" in config:
-            session_kwargs["aws_secret_access_key"] = config["aws_secret_access_key"]
-        if "aws_session_token" in config:
-            session_kwargs["aws_session_token"] = config["aws_session_token"]
+        if "aws_profile" in config:
+            session_kwargs["profile_name"] = config["aws_profile"]
 
-        self.client = boto3.client("bedrock-runtime", **session_kwargs)
+        session = boto3.Session(**session_kwargs)
+
+        # Create client kwargs
+        client_kwargs = {}
+        if "aws_region" in config:
+            client_kwargs["region_name"] = config["aws_region"]
+
+        # Only use explicit credentials if provided (not needed for SSO)
+        if "aws_access_key_id" in config:
+            client_kwargs["aws_access_key_id"] = config["aws_access_key_id"]
+        if "aws_secret_access_key" in config:
+            client_kwargs["aws_secret_access_key"] = config["aws_secret_access_key"]
+        if "aws_session_token" in config:
+            client_kwargs["aws_session_token"] = config["aws_session_token"]
+
+        self.client = session.client("bedrock-runtime", **client_kwargs)
 
     def get_completion(self, full_command: str) -> str:
         import json
